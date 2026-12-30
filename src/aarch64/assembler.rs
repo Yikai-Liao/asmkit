@@ -455,7 +455,7 @@ impl InstId {
     }
 }
 
-pub const BLE: u32 = InstId::B.with_cc(CondCode::GE);
+pub const BLE: u32 = InstId::B.with_cc(CondCode::LE);
 
 impl From<InstId> for u32 {
     fn from(inst: InstId) -> Self {

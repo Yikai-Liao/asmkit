@@ -669,6 +669,11 @@ impl<'a> Assembler<'a> {
                         }
                     }
 
+                    if op0.as_::<Gp>().is_sp() {
+                        self.last_error = Some(AsmError::InvalidOperand);
+                        return;
+                    }
+
                     check_features!();
                     self.emit_handler(Handler::Multi, &mut st);
                     return;
@@ -1560,7 +1565,7 @@ impl<'a> Assembler<'a> {
                         return;
                     }
 
-                    if !check_gp_id(op0, 31) {
+                    if !check_gp_id(op0, 63) {
                         self.last_error = Some(AsmError::InvalidOperand);
                         return;
                     }
@@ -1585,7 +1590,7 @@ impl<'a> Assembler<'a> {
                             return;
                         }
 
-                        if !check_gp_id(op1, 31) {
+                        if !check_gp_id(op1, 63) {
                             self.last_error = Some(AsmError::InvalidOperand);
                             return;
                         }
@@ -1618,13 +1623,13 @@ impl<'a> Assembler<'a> {
                         return;
                     }
 
-                    if !check_gp_id2(op0, op1, 31) {
+                    if !check_gp_id2(op0, op1, 63) {
                         self.last_error = Some(AsmError::InvalidOperand);
                         return;
                     }
 
                     let cond = op2.as_::<Imm>().value() as u64;
-                    if cond.wrapping_sub(2) > 0xE {
+                    if cond.wrapping_sub(2) >= 0xE {
                         self.last_error = Some(AsmError::TooLarge);
                         return;
                     }
@@ -1655,9 +1660,8 @@ impl<'a> Assembler<'a> {
                         return;
                     }
 
-                    // `Rm` (op2) may be `XZR`/`WZR` (id 63, e.g. a `CSEL`
-                    // zeroing idiom); it encodes as 31 like `SP`.
-                    if !check_gp_id2(op0, op1, 31) || !check_gp_id(op2, 63) {
+                    // `Rd`, `Rn`, and `Rm` accept `XZR`/`WZR` (id 63), never `SP`/`WSP` (id 31).
+                    if !check_gp_id3(op0, op1, op2, 63) {
                         self.last_error = Some(AsmError::InvalidOperand);
                         return;
                     }
@@ -1689,7 +1693,7 @@ impl<'a> Assembler<'a> {
                         return;
                     }
 
-                    if !check_gp_id(op0, 31) {
+                    if !check_gp_id(op0, 63) {
                         self.last_error = Some(AsmError::InvalidOperand);
                         return;
                     }
@@ -1963,7 +1967,10 @@ impl<'a> Assembler<'a> {
                     st.opcode.reset(op_data.opcode);
                     st.rm_rel = *op0;
 
-                    if inst_cc as u32 != 0 || (st.opcode.0 & (1 << 30)) != 0 {
+                    if inst_cc as u32 != 0
+                        || (st.opcode.0 & (1 << 30)) != 0
+                        || inst_id == InstId::Bc as u32
+                    {
                         if st.opcode.has_x() {
                             self.last_error = Some(AsmError::InvalidInstruction);
                             return;
@@ -1994,7 +2001,7 @@ impl<'a> Assembler<'a> {
                         return;
                     }
 
-                    if !check_gp_id(op0, 31) {
+                    if !check_gp_id(op0, 63) {
                         self.last_error = Some(AsmError::InvalidOperand);
                         return;
                     }
@@ -2019,7 +2026,7 @@ impl<'a> Assembler<'a> {
                         return;
                     }
 
-                    if !check_gp_id(op0, 31) {
+                    if !check_gp_id(op0, 63) {
                         self.last_error = Some(AsmError::InvalidOperand);
                         return;
                     }
@@ -2132,7 +2139,7 @@ impl<'a> Assembler<'a> {
                         return;
                     }
 
-                    if !check_gp_id(op0, 31) {
+                    if !check_gp_id(op0, 63) {
                         self.last_error = Some(AsmError::InvalidOperand);
                         return;
                     }
@@ -2236,7 +2243,7 @@ impl<'a> Assembler<'a> {
                         return;
                     }
 
-                    if !check_gp_id2(op0, op1, 31) {
+                    if !check_gp_id2(op0, op1, 63) {
                         self.last_error = Some(AsmError::InvalidOperand);
                         return;
                     }
@@ -2287,7 +2294,7 @@ impl<'a> Assembler<'a> {
                         self.last_error = Some(AsmError::InvalidOperand);
                         return;
                     }
-                    if !check_gp_id2(op0, op1, 31) {
+                    if !check_gp_id2(op0, op1, 63) {
                         self.last_error = Some(AsmError::InvalidOperand);
                         return;
                     }
@@ -2311,7 +2318,7 @@ impl<'a> Assembler<'a> {
                         self.last_error = Some(AsmError::InvalidOperand);
                         return;
                     }
-                    if !check_gp_id2(op0, op1, 31) {
+                    if !check_gp_id2(op0, op1, 63) {
                         self.last_error = Some(AsmError::InvalidOperand);
                         return;
                     }
@@ -2337,7 +2344,7 @@ impl<'a> Assembler<'a> {
                         self.last_error = Some(AsmError::InvalidOperand);
                         return;
                     }
-                    if !check_gp_id3(op0, op1, op2, 31) {
+                    if !check_gp_id3(op0, op1, op2, 63) {
                         self.last_error = Some(AsmError::InvalidOperand);
                         return;
                     }
@@ -2462,7 +2469,7 @@ impl<'a> Assembler<'a> {
                         self.last_error = Some(AsmError::InvalidOperand);
                         return;
                     }
-                    if !check_gp_id2(op0, op1, 31) {
+                    if !check_gp_id2(op0, op1, 63) {
                         self.last_error = Some(AsmError::InvalidOperand);
                         return;
                     }
@@ -2485,7 +2492,7 @@ impl<'a> Assembler<'a> {
                         self.last_error = Some(AsmError::InvalidOperand);
                         return;
                     }
-                    if !check_gp_id(op0, 31) {
+                    if !check_gp_id(op0, 63) {
                         self.last_error = Some(AsmError::InvalidOperand);
                         return;
                     }
