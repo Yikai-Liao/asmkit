@@ -1,0 +1,11 @@
+/target
+/asm-docs
+/meta/asmjit
+/meta/asmjit_db/out
+/asm-docs-arm
+/riscv-opcodes
+/riscv-unified-db
+__pycache__
+*.pyc
+# Full differential corpus is generated locally; only the sample is committed.
+/meta/difftest/corpus_full.bin
